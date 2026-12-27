@@ -1,0 +1,10 @@
+# Pliki binarne / lokalne kopie wersji desktopowej (nie trafiają na GitHuba)
+*.exe
+termo_protokol.py
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+.DS_Store
+Thumbs.db

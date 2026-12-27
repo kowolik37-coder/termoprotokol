@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F2942" />
+  <meta
+    name="description"
+    content="TermoProtokół — numeracja ujęć z kamery termowizyjnej (X/Y), skalowanie zdjęć i generowanie protokołu Word (.docx) bezpośrednio w przeglądarce."
+  />
+  <title>TermoProtokół — Krystian Kowolik</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/x-icon" href="./ikona.ico" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Nagłówek -->
+    <header class="app-header">
+      <div class="header-brand">
+        <img src="./icon.svg" alt="Ikona TermoProtokół" class="header-icon" />
+        <div>
+          <h1 class="header-title">TermoProtokół — Numeracja, Skalowanie i Generowanie DOCX</h1>
+          <p class="header-subtitle">
+            Autor: Krystian Kowolik &nbsp;|&nbsp; Obsługa par zdjęć z kamery (X = termowizja, Y = widok zwykły) &nbsp;|&nbsp; Eksport do protokołu Word
+          </p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnInstall" type="button" class="btn btn-install hidden" title="Zainstaluj jako aplikację z ikoną na pulpicie">
+          Zainstaluj aplikację
+        </button>
+        <span id="versionBadge" class="version-badge">v2.0 · Web/PWA</span>
+      </div>
+    </header>
+
+    <!-- Główny obszar roboczy -->
+    <main class="main-container">
+      <!-- Ostrzeżenie o kompatybilności przeglądarki -->
+      <div id="compatBanner" class="compat-banner hidden" role="alert">
+        <span>
+          <strong>Uwaga:</strong> Twoja przeglądarka nie obsługuje bezpośredniego zapisu w folderach lokalnych (File System Access API).
+          Aby zmieniać nazwy i rozmiar zdjęć bezpośrednio na dysku oraz zainstalować ikonę na pulpicie, otwórz aplikację w <strong>Google Chrome</strong> lub <strong>Microsoft Edge</strong>.
+          Generowanie pliku DOCX działa także w trybie podglądu.
+        </span>
+      </div>
+
+      <!-- Karta górna: wybór folderu i przyciski akcji -->
+      <section class="card" aria-label="Folder roboczy i akcje">
+        <div class="folder-row">
+          <label for="folderDisplay" class="field-label">Folder roboczy:</label>
+          <input
+            id="folderDisplay"
+            type="text"
+            class="folder-display"
+            value="Nie wybrano folderu..."
+            readonly
+          />
+          <button id="btnChooseFolder" type="button" class="btn btn-blue">Wybierz folder</button>
+          <button id="btnRefresh" type="button" class="btn btn-neutral btn-sm" title="Odśwież listę plików w folderze">
+            Odśwież
+          </button>
+          <input
+            id="fallbackFolderInput"
+            type="file"
+            webkitdirectory
+            directory
+            multiple
+            class="hidden"
+          />
+        </div>
+
+        <div class="btn-row">
+          <button id="btnSelectAll" type="button" class="btn btn-neutral btn-sm">Zaznacz wszystkie</button>
+          <button id="btnClearSelection" type="button" class="btn btn-neutral btn-sm">Odznacz wszystkie</button>
+          <span class="btn-spacer" aria-hidden="true"></span>
+          <button id="btnRename" type="button" class="btn btn-blue">1. Numeruj ujęcia (1..N)</button>
+          <button id="btnResize" type="button" class="btn btn-teal">2. Zmień rozmiar zdjęć</button>
+          <button id="btnGenerateDocx" type="button" class="btn btn-indigo">3. Generuj plik DOCX</button>
+        </div>
+      </section>
+
+      <!-- Sekcja środkowa: lista plików + ustawienia -->
+      <section class="middle-grid">
+        <!-- Lewa karta: lista plików -->
+        <div class="card list-card">
+          <div class="list-header">
+            <span id="countLabel" class="muted-text">Pliki w folderze: 0 &nbsp;|&nbsp; Zaznaczone: 0 &nbsp;|&nbsp; Ujęć (par): 0</span>
+            <span class="muted-text">Kliknij, aby zaznaczyć (Shift = zakres)</span>
+          </div>
+          <div id="fileListBox" class="file-list-box" role="listbox" aria-multiselectable="true"></div>
+        </div>
+
+        <!-- Prawa karta: ustawienia rozdzielczości i DOCX -->
+        <aside class="card right-card" aria-label="Ustawienia skalowania i DOCX">
+          <div class="section-title">Rozdzielczość zdjęć (px)</div>
+          <div id="detectedLabel" class="muted-text">Wykryty rozmiar X (termo): brak</div>
+
+          <button id="btnDetectSize" type="button" class="btn btn-neutral btn-sm btn-block">
+            Wykryj z X i zasugeruj dla Y
+          </button>
+
+          <div class="size-grid">
+            <label for="widthInput" class="field-label">Szerokość:</label>
+            <input id="widthInput" type="number" min="1" step="1" class="text-input" placeholder="np. 1280" />
+            <label for="heightInput" class="field-label">Wysokość:</label>
+            <input id="heightInput" type="number" min="1" step="1" class="text-input" placeholder="np. 960" />
+          </div>
+
+          <label class="check-label">
+            <input id="keepAspectCheck" type="checkbox" />
+            <span>Dopasuj wysokość proporcjonalnie (gdy wpiszesz tylko szerokość)</span>
+          </label>
+
+          <div class="divider"></div>
+
+          <div class="section-title">Które zdjęcia zmniejszać:</div>
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="targetMode" value="only_y" checked />
+              <span>Tylko zdjęcia Y (zwykłe, bez ruszania X)</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="targetMode" value="selected" />
+              <span>Tylko zaznaczone na liście</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="targetMode" value="all" />
+              <span>Wszystkie zdjęcia w folderze</span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <label for="docxNameInput" class="section-title">Nazwa pliku DOCX:</label>
+          <input id="docxNameInput" type="text" class="text-input" value="Protokol_termowizja.docx" />
+
+          <label for="captionInput" class="section-title">Podpis pod ujęciem:</label>
+          <input
+            id="captionInput"
+            type="text"
+            class="text-input"
+            value=".................................................. - brak uwag."
+          />
+        </aside>
+      </section>
+
+      <!-- Dolna karta: postęp i logi -->
+      <section class="card log-card" aria-label="Dziennik operacji">
+        <div class="log-header">
+          <span class="muted-text">Dziennik operacji <span id="progressText"></span></span>
+          <button id="btnClearLog" type="button" class="btn btn-neutral btn-sm">Wyczyść log</button>
+        </div>
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+        <pre id="logOutput" class="log-output" aria-live="polite"></pre>
+      </section>
+    </main>
+  </div>
+
+  <!-- Okno modalne (potwierdzenia / komunikaty) -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h2 id="modalTitle" class="modal-title"></h2>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalPreview" class="modal-preview hidden"></div>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="./docx-generator.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
