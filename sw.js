@@ -1,5 +1,5 @@
 // Service Worker — TermoProtokół (PWA online na GitHub Pages, gotowy pod przyszły tryb offline)
-const SW_VERSION = "termoprotokol-v2.2";
+const SW_VERSION = "termoprotokol-v2.3";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

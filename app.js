@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "v2.0";
+  const APP_VERSION = "v2.1";
   const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"]);
   const DEFAULT_DOCX_NAME = "Protokol_termowizja.docx";
   const DEFAULT_CAPTION = ".................................................. - brak uwag.";
@@ -22,7 +22,12 @@
   const els = {
     compatBanner: document.getElementById("compatBanner"),
     btnInstall: document.getElementById("btnInstall"),
+    btnReplayIntro: document.getElementById("btnReplayIntro"),
     versionBadge: document.getElementById("versionBadge"),
+    splashOverlay: document.getElementById("splashOverlay"),
+    splashVideo: document.getElementById("splashVideo"),
+    btnSplashUnmute: document.getElementById("btnSplashUnmute"),
+    btnSplashSkip: document.getElementById("btnSplashSkip"),
     folderDisplay: document.getElementById("folderDisplay"),
     btnChooseFolder: document.getElementById("btnChooseFolder"),
     btnRefresh: document.getElementById("btnRefresh"),
@@ -1070,6 +1075,134 @@
     }
   }
 
+  // ---------- Ekran startowy (Intro wideo) ----------
+
+  let splashCloseTimer = null;
+  let splashSafetyTimer = null;
+  let splashClosed = false;
+
+  function clearSplashTimers() {
+    if (splashCloseTimer) {
+      clearTimeout(splashCloseTimer);
+      splashCloseTimer = null;
+    }
+    if (splashSafetyTimer) {
+      clearTimeout(splashSafetyTimer);
+      splashSafetyTimer = null;
+    }
+  }
+
+  function closeSplash() {
+    if (splashClosed || !els.splashOverlay) return;
+    splashClosed = true;
+    clearSplashTimers();
+
+    if (els.splashVideo) {
+      try {
+        els.splashVideo.pause();
+      } catch {
+        // ignore
+      }
+    }
+
+    els.splashOverlay.classList.add("splash-closing");
+    splashCloseTimer = setTimeout(() => {
+      els.splashOverlay.classList.add("hidden");
+      els.splashOverlay.classList.remove("splash-closing");
+    }, 560);
+  }
+
+  async function openSplash(userInitiated = false) {
+    if (!els.splashOverlay || !els.splashVideo) return;
+    clearSplashTimers();
+    splashClosed = false;
+
+    els.splashOverlay.classList.remove("hidden", "splash-closing");
+    els.btnSplashUnmute.classList.add("hidden");
+
+    const video = els.splashVideo;
+    try {
+      video.currentTime = 0;
+    } catch {
+      // ignore if metadata not yet loaded
+    }
+
+    // Zabezpieczenie na wypadek bardzo wolnego łącza lub problemu z kodekiem
+    splashSafetyTimer = setTimeout(() => {
+      closeSplash();
+    }, 12000);
+
+    try {
+      video.muted = false;
+      video.volume = 1;
+      await video.play();
+    } catch {
+      // Przeglądarka zablokowała autoodtwarzanie z dźwiękiem — startujemy wyciszone i pokazujemy przycisk dźwięku
+      if (!userInitiated) {
+        try {
+          video.muted = true;
+          await video.play();
+          els.btnSplashUnmute.classList.remove("hidden");
+        } catch {
+          // Jeśli wideo w ogóle nie może ruszyć, pokazujemy grafikę poster przez 2.2 s i płynnie wchodzimy do aplikacji
+          clearSplashTimers();
+          splashSafetyTimer = setTimeout(() => closeSplash(), 2200);
+        }
+      } else {
+        clearSplashTimers();
+        splashSafetyTimer = setTimeout(() => closeSplash(), 2200);
+      }
+    }
+  }
+
+  function initSplash() {
+    if (!els.splashOverlay || !els.splashVideo) return;
+
+    els.splashVideo.addEventListener("ended", () => {
+      clearSplashTimers();
+      splashSafetyTimer = setTimeout(() => closeSplash(), 240);
+    });
+
+    els.splashVideo.addEventListener("error", () => {
+      clearSplashTimers();
+      splashSafetyTimer = setTimeout(() => closeSplash(), 2200);
+    });
+
+    els.btnSplashSkip.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeSplash();
+    });
+
+    els.btnSplashUnmute.addEventListener("click", (e) => {
+      e.stopPropagation();
+      els.splashVideo.muted = false;
+      els.splashVideo.volume = 1;
+      els.btnSplashUnmute.classList.add("hidden");
+    });
+
+    // Kliknięcie poza oknem wideo zamyka splash
+    els.splashOverlay.addEventListener("click", (e) => {
+      if (e.target === els.splashOverlay) {
+        closeSplash();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!splashClosed && !els.splashOverlay.classList.contains("hidden")) {
+        if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          closeSplash();
+        }
+      }
+    });
+
+    if (els.btnReplayIntro) {
+      els.btnReplayIntro.addEventListener("click", () => openSplash(true));
+    }
+
+    openSplash(false);
+  }
+
   // ---------- Inicjalizacja ----------
 
   function init() {
@@ -1094,6 +1227,7 @@
 
     renderFileList();
     initPwa();
+    initSplash();
     log("TermoProtokół gotowy. Wybierz folder ze zdjęciami z kamery (X = termowizja, Y = widok zwykły).");
   }
 

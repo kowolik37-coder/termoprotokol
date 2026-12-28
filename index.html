@@ -32,7 +32,10 @@
         <button id="btnInstall" type="button" class="btn btn-install hidden" title="Zainstaluj jako aplikację z ikoną na pulpicie">
           Zainstaluj aplikację
         </button>
-        <span id="versionBadge" class="version-badge">v2.0 · Web/PWA</span>
+        <button id="btnReplayIntro" type="button" class="btn btn-neutral btn-sm" title="Odtwórz animację startową z dźwiękiem">
+          ▶ Intro
+        </button>
+        <span id="versionBadge" class="version-badge">v2.1 · Web/PWA</span>
       </div>
     </header>
 
@@ -159,6 +162,28 @@
         <pre id="logOutput" class="log-output" aria-live="polite"></pre>
       </section>
     </main>
+  </div>
+
+  <!-- Ekran startowy (Intro wideo) -->
+  <div id="splashOverlay" class="splash-overlay" role="dialog" aria-modal="true" aria-label="Ekran powitalny TermoProtokół">
+    <div class="splash-window">
+      <video
+        id="splashVideo"
+        class="splash-video"
+        src="./splash-intro.mp4"
+        poster="./splash-poster.jpg"
+        playsinline
+        preload="auto"
+      ></video>
+      <div class="splash-controls">
+        <button id="btnSplashUnmute" type="button" class="splash-pill hidden" title="Włącz dźwięk animacji">
+          🔇 Włącz dźwięk
+        </button>
+        <button id="btnSplashSkip" type="button" class="splash-pill splash-skip" title="Pomiń intro (Esc)">
+          Pomiń ⏭
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Okno modalne (potwierdzenia / komunikaty) -->
