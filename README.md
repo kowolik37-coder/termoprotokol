@@ -15,7 +15,7 @@ Działa w 100% lokalnie w przeglądarce (**Google Chrome** lub **Microsoft Edge*
 - `styles.css` — ciemny motyw graficzny
 - `app.js` — logika aplikacji (File System Access API, numeracja, skalowanie, PWA)
 - `docx-generator.js` — wbudowany generator plików Word `.docx` (bez zewnętrznych zależności CDN)
-- `manifest.json`, `sw.js`, `icon.svg`, `icon-192.png`, `icon-512.png`, `ikona.ico` — konfiguracja PWA i ikony
+- `manifest.json`, `sw.js`, `ikona.ico`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` — konfiguracja PWA i ikony
 
 ## Publikacja na GitHub Pages
 1. Utwórz repozytorium na GitHubie (np. `termoprotokol`) i wypchnij gałąź `main`.

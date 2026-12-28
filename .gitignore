@@ -8,3 +8,8 @@ dist/
 *.spec
 .DS_Store
 Thumbs.db
+
+# Surowe materiały graficzne / wideo (źródła do generowania ikon)
+logo.jpeg
+Gemini_Generated_Image*
+*.mp4
